@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Interactive Banker's Algorithm simulator for deadlock avoidance.">
+  <title>BankerSim - Deadlock Avoidance Simulator</title>
+  <link rel="stylesheet" href="simulation.css">
+  <script src="simulation.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand"><span class="brand-mark">B</span> BankerSim</div>
+  <nav aria-label="Main navigation">
+    <a href="#dashboard">Dashboard</a>
+    <a href="#simulator">Simulator</a>
+    <a href="#results">Safety Results</a>
+    <a href="#request">Resource Request</a>
+    <a href="#trace">Execution Trace</a>
+    <a href="#learn">Learn</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <b>Banker's Algorithm</b>
+    <small>Deadlock Avoidance System</small>
+    <small class="version">Enhanced Edition · v2.0</small>
+  </div>
+</aside>
+
+<main class="main">
+  <header>
+    <div>
+      <p class="eyebrow">OPERATING SYSTEMS · DEADLOCK AVOIDANCE</p>
+      <h1>BankerSim Dashboard</h1>
+      <p class="muted">Resource allocation and deadlock avoidance</p>
+    </div>
+    <div class="header-actions">
+      <button class="secondary" id="printBtn">Print / Save PDF</button>
+      <button class="secondary" id="exportBtn">Export CSV</button>
+    </div>
+  </header>
+
+  <section id="dashboard" aria-label="Dashboard">
+    <div class="stats">
+      <div class="card">
+        <p>Processes</p>
+        <strong id="processStat">0</strong>
+        <small>Active process rows</small>
+      </div>
+      <div class="card">
+        <p>Resource Types</p>
+        <strong id="resourceStat">0</strong>
+        <small>Distinct resource classes</small>
+      </div>
+      <div class="card">
+        <p>System State</p>
+        <strong id="statusStat">--</strong>
+        <small id="statusHint">Awaiting analysis</small>
+      </div>
+      <div class="card">
+        <p>Processes Able to Finish</p>
+        <strong id="finishStat">--</strong>
+        <small>Completed in safety check</small>
+      </div>
+    </div>
+  </section>
+
+  <section id="simulator" class="panel">
+    <div class="section-heading">
+      <div>
+        <h2>Resource Allocation Simulator</h2>
+        <p class="muted">Set the system size, then enter the Allocation, Maximum and Available values.</p>
+      </div>
+      <span class="step-tag">01 · INPUT</span>
+    </div>
+
+    <div class="controls">
+      <label>Processes (1–10)
+        <input type="number" id="n" min="1" max="10" value="5">
+      </label>
+      <label>Resource types (1–5)
+        <input type="number" id="m" min="1" max="5" value="3">
+      </label>
+      <button class="secondary" id="generateBtn">Generate Table</button>
+      <button class="secondary" id="exampleBtn">Load Safe Example</button>
+      <button class="secondary" id="unsafeExampleBtn">Load Unsafe Example</button>
+    </div>
+
+    <div class="table-wrap" id="inputArea"></div>
+    <p id="formError" class="error" role="alert"></p>
+
+    <div class="actions">
+      <button class="primary" id="checkBtn">Check Safety</button>
+      <button class="secondary" id="resetBtn">Reset</button>
+      <button class="secondary" id="clearBtn">Clear Results</button>
+    </div>
+    <p class="hint">Tip: All matrix entries must be non-negative whole numbers. Allocation cannot exceed Maximum.</p>
+  </section>
+
+  <section id="results" class="panel">
+    <div class="section-heading">
+      <div>
+        <h2>Safety Analysis</h2>
+        <p class="muted">The system is safe only when every process can finish in some order.</p>
+      </div>
+      <span class="step-tag">02 · ANALYSIS</span>
+    </div>
+
+    <div id="resultBox" class="result-box" aria-live="polite">
+      <h3>Waiting for input</h3>
+      <p>Click Check Safety to analyze the system.</p>
+    </div>
+
+    <h3>Safe Sequence</h3>
+    <div id="sequence" class="sequence">Not generated</div>
+
+    <h3>Need Matrix and Resource Totals</h3>
+    <div id="needArea" class="table-wrap">
+      <p class="muted">Shown after the safety check.</p>
+    </div>
+  </section>
+
+  <section id="request" class="panel">
+    <div class="section-heading">
+      <div>
+        <h2>Resource Request</h2>
+        <p class="muted">Test whether a process's request can be granted without making the state unsafe.</p>
+      </div>
+      <span class="step-tag">03 · REQUEST</span>
+    </div>
+
+    <div class="controls">
+      <label>Process
+        <select id="requestProcess"></select>
+      </label>
+      <div id="requestInputs" class="request-inputs"></div>
+      <button class="primary" id="requestBtn">Evaluate Request</button>
+    </div>
+
+    <div id="requestBox" class="result-box" aria-live="polite">
+      <h3>No request evaluated</h3>
+      <p>Choose a process and the units it asks for.</p>
+    </div>
+
+    <button class="secondary" id="applyBtn" hidden>Apply Approved Request</button>
+    <p class="hint">A request is applied only after it passes the safety test. Evaluation alone does not modify your matrices.</p>
+  </section>
+
+  <section id="trace" class="panel">
+    <div class="section-heading">
+      <div>
+        <h2>Execution Trace</h2>
+        <p class="muted">Every comparison made by the safety algorithm, in order.</p>
+      </div>
+      <span class="step-tag">04 · TRACE</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Step</th>
+            <th>Process</th>
+            <th>Need</th>
+            <th>Work Before</th>
+            <th>Need ≤ Work?</th>
+            <th>Allocation Released</th>
+            <th>Work After</th>
+          </tr>
+        </thead>
+        <tbody id="traceBody">
+          <tr><td colspan="7">Run the algorithm to see the trace.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="learn" class="panel">
+    <div class="section-heading">
+      <div>
+        <h2>Learn Banker's Algorithm</h2>
+        <p class="muted">A quick reference for the concepts used in this simulator.</p>
+      </div>
+      <span class="step-tag">REFERENCE</span>
+    </div>
+
+    <div class="learn-grid">
+      <article class="learn-card">
+        <h3>Objective</h3>
+        <p>A deadlock avoidance algorithm. Resources are allocated only when the resulting system state remains safe.</p>
+      </article>
+
+      <article class="learn-card">
+        <h3>Need Formula</h3>
+        <p class="formula">Need = Maximum − Allocation</p>
+        <p>The remaining resources a process may still request to complete.</p>
+      </article>
+
+      <article class="learn-card">
+        <h3>Safety Algorithm</h3>
+        <ol>
+          <li>Set Work = Available and Finish[i] = false.</li>
+          <li>Find an unfinished process with Need[i] ≤ Work.</li>
+          <li>Add its Allocation to Work and mark it finished.</li>
+          <li>Repeat until all processes finish or no eligible process remains.</li>
+          <li>The state is safe if every process can finish.</li>
+        </ol>
+      </article>
+
+      <article class="learn-card">
+        <h3>Resource Request Algorithm</h3>
+        <ol>
+          <li>Reject if Request[i] &gt; Need[i].</li>
+          <li>Make the process wait if Request[i] &gt; Available.</li>
+          <li>Temporarily allocate the requested resources.</li>
+          <li>Run the safety algorithm on the temporary state.</li>
+          <li>Grant only if the resulting state is safe.</li>
+        </ol>
+      </article>
+    </div>
+
+    <p class="muted note">An unsafe state does not necessarily mean deadlock has occurred. It means the system cannot guarantee that all processes can finish without deadlock.</p>
+  </section>
+
+  <footer>
+    <p>BankerSim · Banker's Algorithm Simulator</p>
+    <small>Academic Project · Runs locally in your browser</small>
+  </footer>
+</main>
+</body>
+</html>
